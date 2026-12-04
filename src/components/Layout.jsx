@@ -1,37 +1,286 @@
-import React, { useState } from 'react'
-import { NavLink, Link, useLocation } from 'react-router-dom'
-import { ArrowUpRight, Menu, X, Instagram, Linkedin, Youtube } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { Menu, X, ArrowUpRight, Mail, Globe } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
 import Logo from './Logo'
+import WhatsAppIcon from './WhatsAppIcon'
+import FloatingWhatsApp from './FloatingWhatsApp'
+import {
+  COMPANY_DOMAIN,
+  COMPANY_EMAIL,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_MESSAGES,
+  getWhatsAppUrl,
+} from '../utils/whatsapp'
 
-// const links = [['Work', '/work'], ['Services', '/services'], ['About', '/about'], ['Pricing', '/pricing'], ['Contact', '/contact']]
-const links = [['Services', '/services'], ['About', '/about'], ['Pricing', '/pricing'], ['Contact', '/contact']]
+const NAV_ITEMS = [
+  { label: 'Home', href: '#home', id: 'home' },
+  { label: 'Services', href: '#services', id: 'services' },
+  { label: 'About', href: '#about', id: 'about' },
+  { label: 'Projects', href: '#projects', id: 'projects' },
+  { label: 'Testimonials', href: '#testimonials', id: 'testimonials' },
+  { label: 'Contact', href: '#contact', id: 'contact' },
+]
+
 export function Header() {
-  const [open, setOpen] = useState(false)
-  const location = useLocation()
-  React.useEffect(() => setOpen(false), [location])
-  return <header className="header">
-    <div className="nav-wrap">
-      <Logo />
-      <nav className={open ? 'nav-links open' : 'nav-links'}>
-        {links.map(([name, path]) => <NavLink key={path} to={path} className={({ isActive }) => isActive ? 'active' : ''}>{name}</NavLink>)}
-        <Link className="nav-mobile-cta" to="/contact">Start a Project <ArrowUpRight size={15} /></Link>
-      </nav>
-      <Link className="button button-lime nav-cta" to="/contact">Start a Project <ArrowUpRight size={15} /></Link>
-      <button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation">{open ? <X /> : <Menu />}</button>
-    </div>
-  </header>
+  const [scrolled, setScrolled] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [activeId, setActiveId] = useState('home')
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const sectionIds = NAV_ITEMS.map((item) => item.id)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveId(entry.target.id)
+          }
+        })
+      },
+      { rootMargin: '-40% 0px -50% 0px', threshold: 0.01 }
+    )
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [mobileOpen])
+
+  const handleNavClick = (e, href) => {
+    e.preventDefault()
+    setMobileOpen(false)
+    const target = document.querySelector(href)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      window.history.replaceState(null, '', href)
+    }
+  }
+
+  return (
+    <>
+      <header className={`ws-header ${scrolled ? 'scrolled' : ''}`}>
+        <div className="ws-container ws-nav-inner">
+          <Logo onClick={(e) => handleNavClick(e, '#home')} />
+
+          <nav className="ws-nav-links" aria-label="Primary Navigation">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.href)}
+                className={`ws-nav-link ${activeId === item.id ? 'active' : ''}`}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="ws-nav-actions">
+            <a
+              href={getWhatsAppUrl(WHATSAPP_MESSAGES.general)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ws-btn ws-btn-whatsapp ws-btn-sm"
+              aria-label="WhatsApp WebSarthak"
+            >
+              <WhatsAppIcon size={15} />
+              <span>WhatsApp</span>
+            </a>
+            <a
+              href="#contact"
+              onClick={(e) => handleNavClick(e, '#contact')}
+              className="ws-btn ws-btn-primary ws-btn-sm"
+            >
+              <span>Let&apos;s Talk</span>
+              <ArrowUpRight size={15} />
+            </a>
+          </div>
+
+          <button
+            type="button"
+            className="ws-mobile-toggle"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </header>
+
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            className="ws-mobile-drawer"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile Navigation"
+          >
+            <nav className="ws-mobile-nav-list" aria-label="Mobile Menu">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
+                  className="ws-mobile-nav-link"
+                >
+                  <span>{item.label}</span>
+                  <ArrowUpRight size={17} />
+                </a>
+              ))}
+            </nav>
+
+            <div className="ws-mobile-drawer-footer">
+              <a
+                href={getWhatsAppUrl(WHATSAPP_MESSAGES.general)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ws-btn ws-btn-whatsapp"
+              >
+                <WhatsAppIcon size={17} />
+                <span>Chat on WhatsApp ({WHATSAPP_DISPLAY})</span>
+              </a>
+              <a
+                href="#contact"
+                onClick={(e) => handleNavClick(e, '#contact')}
+                className="ws-btn ws-btn-primary"
+              >
+                <span>Let&apos;s Talk</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
 }
+
 export function Footer() {
-  return <footer className="footer">
-    <div className="footer-top">
-      <div><Logo /><p className="footer-blurb">A creative digital agency crafting websites, content and brands that make an impact.</p></div>
-      <div className="footer-col"><span className="eyebrow">EXPLORE</span><Link to="/">Home</Link><Link to="/services">Services</Link><Link to="/work">Selected work</Link><Link to="/about">About us</Link><Link to="/pricing">Pricing</Link></div>
-      <div className="footer-col"><span className="eyebrow">SERVICES</span><Link to="/services/web-development">Web development</Link><Link to="/services/social-media">Social media</Link><Link to="/services">Graphic design</Link></div>
-      <div className="footer-contact"><span className="eyebrow">PHONE / WHATSAPP</span><span><p><b>Golu Kumar Singh : </b><a href="https://wa.me/6299768128" target="_blank" rel="noreferrer">+91 62997 68128</a></p><p><b>Amit Sandhu : </b><a href="https://wa.me/9463645925" target="_blank" rel="noreferrer">+91 94636 45925</a></p></span><span style={{ marginTop: "-15px" }}></span><p style={{ marginTop: "-15px" }}>Punjab, India · Working worldwide</p></div>
-    </div>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} WebSarthak. All rights reserved.</span><span>Independent creative studio <b>✳</b></span><a href="#top">Back to top ↑</a></div>
-  </footer>
+  const handleAnchor = (e, href) => {
+    e.preventDefault()
+    const target = document.querySelector(href)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  return (
+    <footer className="ws-footer">
+      <div className="ws-container">
+        <div className="ws-footer-grid">
+          <div>
+            <Logo onClick={(e) => handleAnchor(e, '#home')} />
+            <p className="ws-footer-desc">
+              WebSarthak engineers custom software, high-performance web platforms, business
+              applications, and AI-powered workflow automation for ambitious businesses.
+            </p>
+          </div>
+
+          <div>
+            <div className="ws-footer-heading">Navigation</div>
+            <div className="ws-footer-links">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  onClick={(e) => handleAnchor(e, item.href)}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="ws-footer-heading">Services &amp; Projects</div>
+            <div className="ws-footer-links">
+              <a href="#services" onClick={(e) => handleAnchor(e, '#services')}>
+                Web Development
+              </a>
+              <a href="#services" onClick={(e) => handleAnchor(e, '#services')}>
+                Software Development
+              </a>
+              <a href="#services" onClick={(e) => handleAnchor(e, '#services')}>
+                AI &amp; Automation
+              </a>
+              <a href="#services" onClick={(e) => handleAnchor(e, '#services')}>
+                Application Development
+              </a>
+              <a
+                href="https://zerosadmissionservices.net"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ZEROS Education Services
+                <ArrowUpRight size={13} />
+              </a>
+              <a href="#projects" onClick={(e) => handleAnchor(e, '#projects')}>
+                Kanha Transport Case Study
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div className="ws-footer-heading">Contact</div>
+            <div className="ws-footer-links">
+              <a href={`mailto:${COMPANY_EMAIL}`}>
+                <Mail size={14} />
+                <span>{COMPANY_EMAIL}</span>
+              </a>
+              <a
+                href={getWhatsAppUrl(WHATSAPP_MESSAGES.general)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <WhatsAppIcon size={14} />
+                <span>{WHATSAPP_DISPLAY}</span>
+              </a>
+              <a href={COMPANY_DOMAIN} target="_blank" rel="noopener noreferrer">
+                <Globe size={14} />
+                <span>websarthak.me</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="ws-footer-bottom">
+          <span>© 2026 WebSarthak. All rights reserved.</span>
+          <span>Engineering digital solutions. Automating possibilities.</span>
+        </div>
+      </div>
+    </footer>
+  )
 }
+
 export function Layout({ children }) {
-  return <><Header /><main>{children}</main><Footer /></>
+  return (
+    <>
+      <Header />
+      <main>{children}</main>
+      <Footer />
+      <FloatingWhatsApp />
+    </>
+  )
 }
