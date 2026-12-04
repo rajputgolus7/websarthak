@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#080808" />
+  <meta name="color-scheme" content="dark" />
   <title>WebSarthak — Software Engineering, Web Development &amp; AI Automation</title>
   <meta
     name="description"
@@ -12,11 +13,14 @@
   />
   <meta
     name="keywords"
-    content="WebSarthak, web development company, software development services, AI automation services, business process automation, custom software development, application development, digital transformation, India"
+    content="WebSarthak, web development company, software development services, AI automation services, business process automation, custom software development, application development, digital transformation, database solutions, India"
   />
   <meta name="author" content="WebSarthak" />
-  <meta name="robots" content="index, follow" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="geo.region" content="IN" />
+  <meta name="geo.placename" content="India" />
   <link rel="canonical" href="https://websarthak.me/" />
+  <link rel="manifest" href="/site.webmanifest" />
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="website" />
@@ -27,6 +31,12 @@
     property="og:description"
     content="From powerful digital experiences to intelligent automation, WebSarthak engineers custom software, web applications, and AI workflows for ambitious businesses."
   />
+  <meta property="og:image" content="https://websarthak.me/og-image.png" />
+  <meta property="og:image:secure_url" content="https://websarthak.me/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WebSarthak — Engineering Digital Solutions. Automating Possibilities." />
   <meta property="og:locale" content="en_IN" />
 
   <!-- Twitter Card -->
@@ -36,10 +46,13 @@
     name="twitter:description"
     content="Engineering digital solutions. Automating possibilities. Custom web platforms, software systems, and AI-powered business automation."
   />
+  <meta name="twitter:image" content="https://websarthak.me/og-image.png" />
+  <meta name="twitter:image:alt" content="WebSarthak — Software Engineering, Web Development & AI Automation" />
 
-  <!-- Favicons -->
-  <link rel="icon" type="image/png" href="/favicon.png" />
-  <link rel="apple-touch-icon" href="/favicon.png" />
+  <!-- Favicons & App Icons -->
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
 
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,28 +66,59 @@
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "WebSarthak",
-      "url": "https://websarthak.me",
-      "email": "websarthaks@gmail.com",
-      "telephone": "+916299768128",
-      "description": "WebSarthak is a technology and digital solutions company focused on helping businesses modernize, automate, and scale through software engineering, web development, application development, and AI-powered automation.",
-      "areaServed": ["IN", "Worldwide"],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+91-6299768128",
-        "contactType": "sales",
-        "email": "websarthaks@gmail.com",
-        "availableLanguage": ["English", "Hindi"]
-      },
-      "knowsAbout": [
-        "Website Design & Development",
-        "Custom Software Development",
-        "Application Development",
-        "AI Integration & Automation",
-        "Business Process Automation",
-        "Digital Transformation",
-        "Database & Backend Solutions"
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://websarthak.me/#organization",
+          "name": "WebSarthak",
+          "url": "https://websarthak.me",
+          "logo": "https://websarthak.me/icon-512.png",
+          "image": "https://websarthak.me/og-image.png",
+          "email": "websarthaks@gmail.com",
+          "telephone": "+916299768128",
+          "description": "WebSarthak is a technology and digital solutions company focused on helping businesses modernize, automate, and scale through software engineering, web development, application development, and AI-powered automation.",
+          "areaServed": ["IN", "Worldwide"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "telephone": "+91-6299768128",
+            "contactType": "sales",
+            "email": "websarthaks@gmail.com",
+            "availableLanguage": ["English", "Hindi"]
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://websarthak.me/#website",
+          "url": "https://websarthak.me/",
+          "name": "WebSarthak",
+          "publisher": {
+            "@id": "https://websarthak.me/#organization"
+          },
+          "inLanguage": "en-IN"
+        },
+        {
+          "@type": "ProfessionalService",
+          "@id": "https://websarthak.me/#service",
+          "name": "WebSarthak",
+          "url": "https://websarthak.me/",
+          "image": "https://websarthak.me/og-image.png",
+          "telephone": "+91-6299768128",
+          "email": "websarthaks@gmail.com",
+          "areaServed": ["IN", "Worldwide"],
+          "hasOfferCatalog": {
+            "@type": "OfferCatalog",
+            "name": "Technology & Digital Solutions",
+            "itemListElement": [
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Website Design & Development" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Custom Software Development" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Application Development" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Integration & Automation" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Business Process Automation" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Digital Transformation" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Database & Backend Solutions" } }
+            ]
+          }
+        }
       ]
     }
   </script>

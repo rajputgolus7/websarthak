@@ -4,9 +4,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Globe,
-  Loader2,
   Mail,
-  Send,
 } from 'lucide-react'
 import { SectionEyebrow, SpotlightCard } from '../components/SpotlightCard'
 import WhatsAppIcon from '../components/WhatsAppIcon'
@@ -40,8 +38,7 @@ const INITIAL_FORM = {
 export default function ContactSection() {
   const [form, setForm] = useState(INITIAL_FORM)
   const [errors, setErrors] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-  const [submittedData, setSubmittedData] = useState(null)
+  const [statusMessage, setStatusMessage] = useState('')
 
   const validate = () => {
     const nextErrors = {}
@@ -55,7 +52,8 @@ export default function ContactSection() {
       nextErrors.phone = 'Please enter a valid phone or WhatsApp number.'
     }
     if (!form.description.trim() || form.description.trim().length < 15) {
-      nextErrors.description = 'Please share a brief description of your project (at least 15 characters).'
+      nextErrors.description =
+        'Please share a brief description of your project (at least 15 characters).'
     }
     return nextErrors
   }
@@ -63,6 +61,7 @@ export default function ContactSection() {
   const handleChange = (e) => {
     const { name, value } = e.target
     setForm((prev) => ({ ...prev, [name]: value }))
+    if (statusMessage) setStatusMessage('')
     if (errors[name]) {
       setErrors((prev) => {
         const copy = { ...prev }
@@ -72,68 +71,78 @@ export default function ContactSection() {
     }
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const validationErrors = validate()
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors)
-      return
+  const persistInquiry = (channel) => {
+    try {
+      const existing = JSON.parse(localStorage.getItem('websarthak-leads') || '[]')
+      localStorage.setItem(
+        'websarthak-leads',
+        JSON.stringify([
+          ...existing,
+          { ...form, channel, sentAt: new Date().toISOString() },
+        ])
+      )
+    } catch {
+      // Ignore storage quota or private-mode restrictions
     }
-
-    setSubmitting(true)
-    setTimeout(() => {
-      try {
-        const existing = JSON.parse(localStorage.getItem('websarthak-leads') || '[]')
-        localStorage.setItem(
-          'websarthak-leads',
-          JSON.stringify([
-            ...existing,
-            { ...form, submittedAt: new Date().toISOString() },
-          ])
-        )
-      } catch {
-        // Ignore storage quota or private-mode restrictions
-      }
-      setSubmittedData({ ...form })
-      setSubmitting(false)
-    }, 350)
   }
 
-  const buildSubmittedWhatsAppUrl = () => {
-    if (!submittedData) return getWhatsAppUrl(WHATSAPP_MESSAGES.general)
+  const buildWhatsAppInquiryUrl = () => {
     const lines = [
-      'Hello WebSarthak! I just submitted a project inquiry on websarthak.me:',
-      `Name: ${submittedData.name}`,
-      `Email: ${submittedData.email}`,
-      submittedData.phone ? `Phone: ${submittedData.phone}` : null,
-      submittedData.company ? `Company: ${submittedData.company}` : null,
-      `Project Type: ${submittedData.projectType}`,
-      `Requirements: ${submittedData.description}`,
+      'Hello WebSarthak! I would like to discuss a project:',
+      `Name: ${form.name.trim()}`,
+      `Email: ${form.email.trim()}`,
+      form.phone.trim() ? `Phone: ${form.phone.trim()}` : null,
+      form.company.trim() ? `Company: ${form.company.trim()}` : null,
+      `Project Type: ${form.projectType}`,
+      `Project Description: ${form.description.trim()}`,
     ]
       .filter(Boolean)
       .join('\n')
     return getWhatsAppUrl(lines)
   }
 
-  const buildSubmittedMailto = () => {
-    if (!submittedData) return `mailto:${COMPANY_EMAIL}`
+  const buildMailtoUrl = () => {
     const subject = encodeURIComponent(
-      `Project Inquiry: ${submittedData.projectType} — ${submittedData.name}`
+      `Project Inquiry: ${form.projectType} — ${form.name.trim()}`
     )
     const body = encodeURIComponent(
       [
-        `Name: ${submittedData.name}`,
-        `Email: ${submittedData.email}`,
-        submittedData.phone ? `Phone: ${submittedData.phone}` : null,
-        submittedData.company ? `Company: ${submittedData.company}` : null,
-        `Project Type: ${submittedData.projectType}`,
+        `Name: ${form.name.trim()}`,
+        `Email: ${form.email.trim()}`,
+        form.phone.trim() ? `Phone: ${form.phone.trim()}` : null,
+        form.company.trim() ? `Company: ${form.company.trim()}` : null,
+        `Project Type: ${form.projectType}`,
         '',
-        `Project Description:\n${submittedData.description}`,
+        `Project Description:\n${form.description.trim()}`,
       ]
         .filter(Boolean)
         .join('\n')
     )
     return `mailto:${COMPANY_EMAIL}?subject=${subject}&body=${body}`
+  }
+
+  const handleSend = (channel) => {
+    const validationErrors = validate()
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      setStatusMessage('')
+      return
+    }
+
+    persistInquiry(channel)
+
+    if (channel === 'whatsapp') {
+      window.open(buildWhatsAppInquiryUrl(), '_blank', 'noopener,noreferrer')
+      setStatusMessage('Opening WhatsApp with your project details.')
+    } else {
+      window.location.href = buildMailtoUrl()
+      setStatusMessage('Opening your email client with your project details.')
+    }
+  }
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault()
+    handleSend('whatsapp')
   }
 
   return (
@@ -224,181 +233,149 @@ export default function ContactSection() {
         >
           <SpotlightCard className="ws-form-card">
             <div className="ws-form-header">
-              <span className="ws-form-title">Project Inquiry</span>
-              <span className="ws-form-badge">DIRECT ENGINEERING CONSULTATION</span>
+              <span className="ws-form-title">Project Details</span>
+              <span className="ws-form-badge">SEND VIA WHATSAPP OR EMAIL</span>
             </div>
 
-            {submittedData ? (
-              <div className="ws-form-success" role="status" aria-live="polite">
-                <div className="ws-success-icon">
-                  <CheckCircle2 size={24} />
+            <form onSubmit={handleFormSubmit} noValidate>
+              <div className="ws-form-grid">
+                <div className="ws-field">
+                  <label htmlFor="ws-name">Name *</label>
+                  <input
+                    id="ws-name"
+                    name="name"
+                    type="text"
+                    value={form.name}
+                    onChange={handleChange}
+                    placeholder="Your full name"
+                    className={errors.name ? 'error' : ''}
+                    aria-invalid={Boolean(errors.name)}
+                    required
+                  />
+                  {errors.name && <span className="ws-field-error">{errors.name}</span>}
                 </div>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', margin: 0 }}>
-                  Inquiry Prepared for WebSarthak
-                </h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '14.5px', maxWidth: '420px', margin: 0 }}>
-                  Thank you, <strong style={{ color: '#fff' }}>{submittedData.name}</strong>. Send
-                  your structured project brief directly via WhatsApp or Email so our team can
-                  respond right away.
-                </p>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', marginTop: '8px' }}>
-                  <a
-                    href={buildSubmittedWhatsAppUrl()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ws-btn ws-btn-whatsapp"
-                  >
-                    <WhatsAppIcon size={16} />
-                    <span>Send via WhatsApp</span>
-                    <ArrowUpRight size={15} />
-                  </a>
-                  <a href={buildSubmittedMailto()} className="ws-btn ws-btn-primary">
-                    <Mail size={16} />
-                    <span>Send via Email</span>
-                  </a>
+                <div className="ws-field">
+                  <label htmlFor="ws-email">Email *</label>
+                  <input
+                    id="ws-email"
+                    name="email"
+                    type="email"
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="you@company.com"
+                    className={errors.email ? 'error' : ''}
+                    aria-invalid={Boolean(errors.email)}
+                    required
+                  />
+                  {errors.email && <span className="ws-field-error">{errors.email}</span>}
                 </div>
+
+                <div className="ws-field">
+                  <label htmlFor="ws-phone">Phone / WhatsApp</label>
+                  <input
+                    id="ws-phone"
+                    name="phone"
+                    type="tel"
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="+91 98765 43210"
+                    className={errors.phone ? 'error' : ''}
+                    aria-invalid={Boolean(errors.phone)}
+                  />
+                  {errors.phone && <span className="ws-field-error">{errors.phone}</span>}
+                </div>
+
+                <div className="ws-field">
+                  <label htmlFor="ws-company">Company</label>
+                  <input
+                    id="ws-company"
+                    name="company"
+                    type="text"
+                    value={form.company}
+                    onChange={handleChange}
+                    placeholder="Company or organization"
+                  />
+                </div>
+
+                <div className="ws-field full">
+                  <label htmlFor="ws-project-type">Project Type</label>
+                  <select
+                    id="ws-project-type"
+                    name="projectType"
+                    value={form.projectType}
+                    onChange={handleChange}
+                  >
+                    {PROJECT_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="ws-field full">
+                  <label htmlFor="ws-description">Project Description *</label>
+                  <textarea
+                    id="ws-description"
+                    name="description"
+                    rows={4}
+                    value={form.description}
+                    onChange={handleChange}
+                    placeholder="Describe your business workflow, technical goals, or what you would like us to build..."
+                    className={errors.description ? 'error' : ''}
+                    aria-invalid={Boolean(errors.description)}
+                    required
+                  />
+                  {errors.description && (
+                    <span className="ws-field-error">{errors.description}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="ws-form-actions">
+                <button
+                  type="button"
+                  onClick={() => handleSend('whatsapp')}
+                  className="ws-btn ws-btn-primary"
+                >
+                  <WhatsAppIcon size={16} />
+                  <span>Send via WhatsApp</span>
+                  <ArrowUpRight size={15} />
+                </button>
 
                 <button
                   type="button"
-                  className="ws-btn ws-btn-secondary ws-btn-sm"
-                  style={{ marginTop: '8px' }}
-                  onClick={() => {
-                    setSubmittedData(null)
-                    setForm(INITIAL_FORM)
-                  }}
+                  onClick={() => handleSend('email')}
+                  className="ws-btn ws-btn-secondary"
                 >
-                  Submit Another Inquiry
+                  <Mail size={16} />
+                  <span>Send via Email</span>
                 </button>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} noValidate>
-                <div className="ws-form-grid">
-                  <div className="ws-field">
-                    <label htmlFor="ws-name">Name *</label>
-                    <input
-                      id="ws-name"
-                      name="name"
-                      type="text"
-                      value={form.name}
-                      onChange={handleChange}
-                      placeholder="Your full name"
-                      className={errors.name ? 'error' : ''}
-                      aria-invalid={Boolean(errors.name)}
-                      required
-                    />
-                    {errors.name && <span className="ws-field-error">{errors.name}</span>}
-                  </div>
 
-                  <div className="ws-field">
-                    <label htmlFor="ws-email">Email *</label>
-                    <input
-                      id="ws-email"
-                      name="email"
-                      type="email"
-                      value={form.email}
-                      onChange={handleChange}
-                      placeholder="you@company.com"
-                      className={errors.email ? 'error' : ''}
-                      aria-invalid={Boolean(errors.email)}
-                      required
-                    />
-                    {errors.email && <span className="ws-field-error">{errors.email}</span>}
-                  </div>
-
-                  <div className="ws-field">
-                    <label htmlFor="ws-phone">Phone / WhatsApp</label>
-                    <input
-                      id="ws-phone"
-                      name="phone"
-                      type="tel"
-                      value={form.phone}
-                      onChange={handleChange}
-                      placeholder="+91 98765 43210"
-                      className={errors.phone ? 'error' : ''}
-                      aria-invalid={Boolean(errors.phone)}
-                    />
-                    {errors.phone && <span className="ws-field-error">{errors.phone}</span>}
-                  </div>
-
-                  <div className="ws-field">
-                    <label htmlFor="ws-company">Company</label>
-                    <input
-                      id="ws-company"
-                      name="company"
-                      type="text"
-                      value={form.company}
-                      onChange={handleChange}
-                      placeholder="Company or organization"
-                    />
-                  </div>
-
-                  <div className="ws-field full">
-                    <label htmlFor="ws-project-type">Project Type</label>
-                    <select
-                      id="ws-project-type"
-                      name="projectType"
-                      value={form.projectType}
-                      onChange={handleChange}
-                    >
-                      {PROJECT_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="ws-field full">
-                    <label htmlFor="ws-description">Project Description *</label>
-                    <textarea
-                      id="ws-description"
-                      name="description"
-                      rows={4}
-                      value={form.description}
-                      onChange={handleChange}
-                      placeholder="Describe your business workflow, technical goals, or what you would like us to build..."
-                      className={errors.description ? 'error' : ''}
-                      aria-invalid={Boolean(errors.description)}
-                      required
-                    />
-                    {errors.description && (
-                      <span className="ws-field-error">{errors.description}</span>
-                    )}
-                  </div>
+              {statusMessage && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    marginTop: '14px',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    background: 'rgba(16, 185, 129, 0.1)',
+                    border: '1px solid rgba(16, 185, 129, 0.28)',
+                    fontSize: '13px',
+                    color: '#6ee7b7',
+                  }}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>{statusMessage}</span>
                 </div>
-
-                <div className="ws-form-actions">
-                  <button
-                    type="submit"
-                    className="ws-btn ws-btn-primary"
-                    disabled={submitting}
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin" />
-                        <span>Preparing Inquiry...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Submit Inquiry</span>
-                        <Send size={15} />
-                      </>
-                    )}
-                  </button>
-
-                  <a
-                    href={getWhatsAppUrl(WHATSAPP_MESSAGES.general)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ws-btn ws-btn-whatsapp"
-                  >
-                    <WhatsAppIcon size={16} />
-                    <span>Chat on WhatsApp</span>
-                  </a>
-                </div>
-              </form>
-            )}
+              )}
+            </form>
           </SpotlightCard>
         </motion.div>
       </div>

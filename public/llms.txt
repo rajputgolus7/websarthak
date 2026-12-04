@@ -1,0 +1,18 @@
+# WebSarthak
+
+> Technology and digital solutions company helping businesses modernize, automate, and scale through software engineering, web development, application development, and AI-powered automation.
+
+- Website: https://websarthak.me
+- Email: websarthaks@gmail.com
+- WhatsApp: +91 6299768128 (https://wa.me/916299768128)
+
+## Core Services
+- Website Design & Development (Modern business websites, custom web applications, e-commerce platforms, responsive interfaces)
+- Custom Software Development (Custom business software, management systems, database-driven applications, backend engineering)
+- AI Integration & Automation (AI-powered workflows, business process automation, intelligent document processing, workflow optimization)
+- Application Development (Custom applications, business applications, API integrations, scalable system architecture)
+- Digital Transformation & Database Solutions
+
+## Featured Projects
+- [ZEROS Education Services](https://zerosadmissionservices.net): Centralized digital platform for college discovery, course/stream organization, admission enquiry management, administrative dashboard, and content/news management.
+- Kanha Transport — Billing Workflow Automation: Automated bill analysis and structured billing data processing workflow reducing repetitive manual operations.
